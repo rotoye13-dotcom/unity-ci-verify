@@ -1,0 +1,44 @@
+name: Unity Verify (2022.3.22f1)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: EditMode verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-2022.3.22f1-${{ hashFiles('Packages/manifest.json') }}
+          restore-keys: |
+            Library-2022.3.22f1-
+
+      - name: Run EditMode tests (GameCI)
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: 2022.3.22f1
+          testMode: EditMode
+          artifactsPath: artifacts
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          customParameters: -verifyOutputPath artifacts
+
+      - name: Upload verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-verify-results
+          path: |
+            artifacts
+            verify-results
+          if-no-files-found: warn
